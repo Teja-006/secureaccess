@@ -19,6 +19,7 @@ import {
   LockKeyhole,
   Activity,
   RefreshCw,
+  ShieldAlert,
   Store,
 } from 'lucide-react';
 
@@ -535,7 +536,7 @@ function App() {
 
           <div>
             <div className="eyebrow">
-              FOOD ATLAS SECURITY CENTRE
+              SECURITY CENTER / LOCAL ENVIRONMENT
             </div>
 
             <h1>{title}</h1>
@@ -567,6 +568,14 @@ function App() {
 
         <div className="content">
 
+          <div className="notice">
+            <ShieldAlert size={17} />
+
+            Educational local simulator. Location and device
+            attributes are test inputs, not real-world enforcement.
+          </div>
+
+
           {error && (
             <div className="error">
               {error}
@@ -575,6 +584,12 @@ function App() {
 
 
           <div className="page-tools">
+
+            <span className="muted">
+              {busy
+                ? 'Refreshing data...'
+                : 'Live data from configured backend'}
+            </span>
 
             <button
               className="secondary"
@@ -1389,9 +1404,48 @@ function EventsTable({ items }) {
   const events = Array.isArray(items) ? items : [];
 
   return (
-    <div className="table-scroll">
+    <div className="events-mobile-list">
+      {events.map((event) => (
+        <article className="event-mobile-card" key={`mobile-${event.id}`}>
+          <div className="event-mobile-top">
+            <strong>{event.actor_username || 'Unknown'}</strong>
+            <span className={
+              event.result === 'SUCCESS'
+                ? 'success-text'
+                : ['DENIED', 'FAILURE'].includes(event.result)
+                  ? 'danger-text'
+                  : 'pill'
+            }>
+              {event.result || '—'}
+            </span>
+          </div>
+          <div className="event-mobile-kind">
+            <span>{event.event_type || '—'}</span>
+            <span>{event.action || '—'}</span>
+          </div>
+          <dl className="event-mobile-meta">
+            <div>
+              <dt>Resource</dt>
+              <dd>{event.resource || '—'}</dd>
+            </div>
+            <div>
+              <dt>Time (IST)</dt>
+              <dd>{formatTimestamp(event.created_at)}</dd>
+            </div>
+          </dl>
+          {event.actor_id && (
+            <p className="event-mobile-id">ID: {event.actor_id}</p>
+          )}
+        </article>
+      ))}
+      {events.length === 0 && (
+        <div className="empty">No events recorded yet.</div>
+      )}
+    </div>
 
-      <table>
+    <div className="table-scroll events-table-wrap">
+
+      <table className="events-table">
 
         <thead>
 
