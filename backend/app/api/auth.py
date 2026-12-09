@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from bson import ObjectId
 from fastapi import APIRouter, Depends, HTTPException, Response, Request
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel, Field
 
 from app.database.mongo import get_db
 from app.security.passwords import verify_password, hash_password
@@ -28,19 +28,6 @@ router = APIRouter(
 # Verified against when the username does not exist, so "unknown user" and "wrong password"
 # take about the same time and cannot be told apart by timing.
 _DUMMY_HASH = hash_password("not-a-real-password")
-
-
-class RegisterInput(BaseModel):
-    username: str = Field(
-        min_length=3,
-        max_length=40,
-        pattern=r"^[a-zA-Z0-9_.-]+$",
-    )
-    email: EmailStr
-    password: str = Field(
-        min_length=10,
-        max_length=128,
-    )
 
 
 class LoginInput(BaseModel):
@@ -291,53 +278,4 @@ def me(user=Depends(current_user)):
         "role": user["role"],
         "status": user["status"],
         "mfa_enabled": user.get("mfa_enabled", False),
-    }
-
-
-@router.post("/register")
-def register(
-    payload: RegisterInput,
-    db=Depends(get_db),
-):
-    # SecureAccess is an administration console, so strangers must not be able to create
-    # accounts on it. Administrators create users from the Users page instead.
-    if not settings.allow_self_registration:
-        raise HTTPException(
-            status_code=403,
-            detail="Self-registration is disabled. Ask an administrator to create your account.",
-        )
-
-    existing_user = db.users.find_one({
-        "$or": [
-            {"username": payload.username},
-            {"email": payload.email},
-        ]
-    })
-
-    if existing_user:
-        raise HTTPException(
-            status_code=409,
-            detail="Username or email already exists",
-        )
-
-    doc = {
-        "username": payload.username,
-        "email": payload.email,
-        "password_hash": hash_password(payload.password),
-        "role": "Viewer",
-        "status": "Active",
-        "mfa_enabled": False,
-    }
-
-    result = db.users.insert_one(doc)
-
-    audit(
-        "USER",
-        "self_register",
-        "SUCCESS",
-        str(result.inserted_id),
-    )
-
-    return {
-        "message": "Account created with Viewer role",
     }

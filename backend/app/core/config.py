@@ -23,7 +23,6 @@ class Settings(BaseSettings):
     require_mfa_for_review: bool = False
 
     # --- Login hardening ---------------------------------------------------------------------
-    allow_self_registration: bool = False  # public sign-up creates accounts on an admin console: off by default
     login_window_minutes: int = 15
     login_max_failures: int = 5  # per (IP + username)
     login_max_failures_per_username: int = 20  # across all IPs (slows distributed guessing)

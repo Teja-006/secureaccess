@@ -22,7 +22,7 @@ _prod = settings.is_production
 app = FastAPI(
     title="SecureAccess API",
     version="1.1.0",
-    description="Identity and security management console, including admin review of Food Atlas restaurant submissions",
+    description="Food Atlas security administration API: identity management, encrypted secrets, audit events, and restaurant submission review.",
     lifespan=lifespan,
     # Interactive API docs would advertise every admin route to the internet.
     docs_url=None if _prod else "/docs",
@@ -49,7 +49,7 @@ async def generic_exception_handler(request: Request, exc: Exception):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "application": "SecureAccess", "mode": "local-simulator"}
+    return {"status": "ok", "application": "SecureAccess"}
 
 app.include_router(auth.router)
 app.include_router(users.router)
