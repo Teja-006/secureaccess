@@ -39,7 +39,7 @@ textarea{background:#0b0f16;border:1px solid #2b3444;color:#e7edf8;padding:10px 
 @media (max-width: 760px) {
   .app-shell {
     min-height: 100vh;
-    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
   }
 
   .sidebar {
@@ -246,32 +246,48 @@ textarea{background:#0b0f16;border:1px solid #2b3444;color:#e7edf8;padding:10px 
   .mobile-bottom-nav {
     position: fixed;
     z-index: 1000;
-    left: 0;
-    right: 0;
-    bottom: 0;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    width: min(440px, calc(100% - 28px));
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 2px;
-    padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
-    border-top: 1px solid #252d3b;
-    background: rgba(11, 14, 20, .97);
-    backdrop-filter: blur(16px);
+    align-items: center;
+    gap: 5px;
+    padding: 9px;
+    border: 1px solid rgba(151, 170, 205, .16);
+    border-radius: 26px;
+    background: rgba(22, 27, 36, .96);
+    box-shadow:
+      0 14px 38px rgba(0, 0, 0, .42),
+      0 3px 10px rgba(0, 0, 0, .22),
+      inset 0 1px 0 rgba(255, 255, 255, .045);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
   }
 
   .mobile-nav-item {
     display: flex;
     min-width: 0;
-    min-height: 48px;
+    min-height: 54px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 4px;
-    border-radius: 9px;
-    color: #8995a9;
+    padding: 5px 2px;
+    border: 1px solid transparent;
+    border-radius: 18px;
+    color: #9ba8bc;
     text-decoration: none;
     font-size: 9px;
+    font-weight: 600;
     line-height: 1.1;
     text-align: center;
+    transition: background .18s ease, color .18s ease, border-color .18s ease, transform .18s ease;
+  }
+
+  .mobile-nav-item:active {
+    transform: scale(.96);
   }
 
   .mobile-nav-item span {
@@ -282,12 +298,15 @@ textarea{background:#0b0f16;border:1px solid #2b3444;color:#e7edf8;padding:10px 
   }
 
   .mobile-nav-item.active {
-    color: #a9c5ff;
-    background: #182338;
+    color: #f4f7ff;
+    background: linear-gradient(145deg, #2a3d5d, #1e2b42);
+    border-color: rgba(139, 174, 238, .18);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .07);
   }
 
   .mobile-nav-item.active svg {
-    color: #82aaff;
+    color: #a9c7ff;
+    filter: drop-shadow(0 0 5px rgba(116, 162, 255, .24));
   }
 
   .form-grid {
@@ -336,5 +355,33 @@ textarea{background:#0b0f16;border:1px solid #2b3444;color:#e7edf8;padding:10px 
 
   .event-mobile-time {
     grid-column: auto;
+  }
+}
+
+
+@media (max-width: 380px) {
+  .mobile-bottom-nav {
+    width: calc(100% - 20px);
+    bottom: calc(10px + env(safe-area-inset-bottom));
+    padding: 7px;
+    gap: 3px;
+    border-radius: 23px;
+  }
+
+  .mobile-nav-item {
+    min-height: 50px;
+    border-radius: 16px;
+    font-size: 8px;
+  }
+
+  .mobile-nav-item svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-nav-item {
+    transition: none;
   }
 }
