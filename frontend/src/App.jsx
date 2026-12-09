@@ -19,7 +19,6 @@ import {
   LockKeyhole,
   Activity,
   RefreshCw,
-  ShieldAlert,
   Store,
 } from 'lucide-react';
 
@@ -529,6 +528,21 @@ function App() {
 
       </aside>
 
+      <nav className="mobile-bottom-nav" aria-label="Primary navigation">
+        {visibleNavigation.map(([to, label, Icon]) => (
+          <NavLink
+            key={`mobile-${to}`}
+            to={to}
+            end={to === '/'}
+            className={({ isActive }) =>
+              isActive ? 'mobile-nav-item active' : 'mobile-nav-item'
+            }
+          >
+            <Icon size={19} />
+            <span>{label === 'Restaurant review' ? 'Review' : label === 'Secret vault' ? 'Vault' : label === 'Audit events' ? 'Events' : label}</span>
+          </NavLink>
+        ))}
+      </nav>
 
       <main className="main">
 
@@ -536,7 +550,7 @@ function App() {
 
           <div>
             <div className="eyebrow">
-              SECURITY CENTER / LOCAL ENVIRONMENT
+              FOOD ATLAS SECURITY CENTRE
             </div>
 
             <h1>{title}</h1>
@@ -568,14 +582,6 @@ function App() {
 
         <div className="content">
 
-          <div className="notice">
-            <ShieldAlert size={17} />
-
-            Educational local simulator. Location and device
-            attributes are test inputs, not real-world enforcement.
-          </div>
-
-
           {error && (
             <div className="error">
               {error}
@@ -584,12 +590,6 @@ function App() {
 
 
           <div className="page-tools">
-
-            <span className="muted">
-              {busy
-                ? 'Refreshing data...'
-                : 'Live data from configured backend'}
-            </span>
 
             <button
               className="secondary"
@@ -1403,144 +1403,95 @@ function EventsPage({ data }) {
 function EventsTable({ items }) {
   const events = Array.isArray(items) ? items : [];
 
+  function resultClass(result) {
+    return result === 'SUCCESS'
+      ? 'success-text'
+      : ['DENIED', 'FAILURE'].includes(result)
+        ? 'danger-text'
+        : 'pill';
+  }
+
   return (
-    <div className="events-mobile-list">
-      {events.map((event) => (
-        <article className="event-mobile-card" key={`mobile-${event.id}`}>
-          <div className="event-mobile-top">
-            <strong>{event.actor_username || 'Unknown'}</strong>
-            <span className={
-              event.result === 'SUCCESS'
-                ? 'success-text'
-                : ['DENIED', 'FAILURE'].includes(event.result)
-                  ? 'danger-text'
-                  : 'pill'
-            }>
-              {event.result || '—'}
-            </span>
-          </div>
-          <div className="event-mobile-kind">
-            <span>{event.event_type || '—'}</span>
-            <span>{event.action || '—'}</span>
-          </div>
-          <dl className="event-mobile-meta">
-            <div>
-              <dt>Resource</dt>
-              <dd>{event.resource || '—'}</dd>
+    <div className="events-view">
+      <div className="events-mobile-list">
+        {events.map((event) => (
+          <article className="event-mobile-card" key={`mobile-${event.id}`}>
+            <div className="event-mobile-top">
+              <strong>{event.actor_username || 'Unknown'}</strong>
+              <span className={resultClass(event.result)}>{event.result || '—'}</span>
             </div>
-            <div>
-              <dt>Time (IST)</dt>
-              <dd>{formatTimestamp(event.created_at)}</dd>
+            <div className="event-mobile-details">
+              <div>
+                <span>Event</span>
+                <strong>{event.event_type || '—'}</strong>
+              </div>
+              <div>
+                <span>Action</span>
+                <strong>{event.action || '—'}</strong>
+              </div>
+              <div>
+                <span>Resource</span>
+                <strong>{event.resource || '—'}</strong>
+              </div>
+              <div className="event-mobile-time">
+                <span>Timestamp (IST)</span>
+                <strong>{formatTimestamp(event.created_at)}</strong>
+              </div>
             </div>
-          </dl>
-          {event.actor_id && (
-            <p className="event-mobile-id">ID: {event.actor_id}</p>
-          )}
-        </article>
-      ))}
-      {events.length === 0 && (
-        <div className="empty">No events recorded yet.</div>
-      )}
-    </div>
+            {event.actor_id && (
+              <div className="event-mobile-id">
+                <span>Actor ID</span>
+                <code>{event.actor_id}</code>
+              </div>
+            )}
+          </article>
+        ))}
+        {events.length === 0 && (
+          <div className="empty">No events recorded yet.</div>
+        )}
+      </div>
 
-    <div className="table-scroll events-table-wrap">
-
-      <table className="events-table">
-
-        <thead>
-
-          <tr>
-            <th>Actor</th>
-            <th>Event</th>
-            <th>Action</th>
-            <th>Result</th>
-            <th>Resource</th>
-            <th>Timestamp (IST)</th>
-          </tr>
-
-        </thead>
-
-
-        <tbody>
-
-          {events.map((event) => (
-            <tr key={event.id}>
-
-              <td>
-                <strong>
-                  {event.actor_username || 'Unknown'}
-                </strong>
-
-                {event.actor_id && (
-                  <small
-                    style={{
-                      display: 'block',
-                      marginTop: '5px',
-                      color: '#8794a9',
-                      fontSize: '10px',
-                      overflowWrap: 'anywhere',
-                    }}
-                  >
-                    ID: {event.actor_id}
-                  </small>
-                )}
-              </td>
-
-
-              <td>
-                {event.event_type || '—'}
-              </td>
-
-
-              <td>
-                {event.action || '—'}
-              </td>
-
-
-              <td>
-
-                <span
-                  className={
-                    event.result === 'SUCCESS'
-                      ? 'success-text'
-                      : ['DENIED', 'FAILURE'].includes(event.result)
-                        ? 'danger-text'
-                        : 'pill'
-                  }
-                >
-                  {event.result || '—'}
-                </span>
-
-              </td>
-
-
-              <td>
-                {event.resource || '—'}
-              </td>
-
-
-              <td>
-                {formatTimestamp(event.created_at)}
-              </td>
-
+      <div className="table-scroll events-desktop-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Actor</th>
+              <th>Event</th>
+              <th>Action</th>
+              <th>Result</th>
+              <th>Resource</th>
+              <th>Timestamp (IST)</th>
             </tr>
-          ))}
-
-        </tbody>
-
-      </table>
-
-
-      {events.length === 0 && (
-        <div className="empty">
-          No events recorded yet.
-        </div>
-      )}
-
+          </thead>
+          <tbody>
+            {events.map((event) => (
+              <tr key={event.id}>
+                <td>
+                  <strong>{event.actor_username || 'Unknown'}</strong>
+                  {event.actor_id && (
+                    <small className="event-actor-id">ID: {event.actor_id}</small>
+                  )}
+                </td>
+                <td>{event.event_type || '—'}</td>
+                <td>{event.action || '—'}</td>
+                <td>
+                  <span className={resultClass(event.result)}>
+                    {event.result || '—'}
+                  </span>
+                </td>
+                <td>{event.resource || '—'}</td>
+                <td>{formatTimestamp(event.created_at)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {events.length === 0 && (
+          <div className="empty">No events recorded yet.</div>
+        )}
+      </div>
     </div>
   );
 }
-
 
 /* =========================================================
    RESTAURANT REVIEW (administrators only)
