@@ -19,7 +19,6 @@ import {
   LockKeyhole,
   Activity,
   RefreshCw,
-  ShieldAlert,
   Store,
 } from 'lucide-react';
 
@@ -536,7 +535,7 @@ function App() {
 
           <div>
             <div className="eyebrow">
-              SECURITY CENTER / LOCAL ENVIRONMENT
+              FOOD ATLAS SECURITY CENTRE
             </div>
 
             <h1>{title}</h1>
@@ -568,14 +567,6 @@ function App() {
 
         <div className="content">
 
-          <div className="notice">
-            <ShieldAlert size={17} />
-
-            Educational local simulator. Location and device
-            attributes are test inputs, not real-world enforcement.
-          </div>
-
-
           {error && (
             <div className="error">
               {error}
@@ -584,12 +575,6 @@ function App() {
 
 
           <div className="page-tools">
-
-            <span className="muted">
-              {busy
-                ? 'Refreshing data...'
-                : 'Live data from configured backend'}
-            </span>
 
             <button
               className="secondary"
