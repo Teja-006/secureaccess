@@ -87,6 +87,10 @@ class FoodAtlasClient:
     def list_submissions(self, admin: dict, status: str = "pending", limit: int = 50, skip: int = 0) -> dict:
         return self._request(admin, "GET", "/api/internal/admin/submissions", params={"status": status, "limit": limit, "skip": skip})
 
+    def get_stats(self, admin: dict) -> dict:
+        """Return aggregate restaurant and moderation counts from Food Atlas."""
+        return self._request(admin, "GET", "/api/internal/admin/submissions/stats")
+
     def approve(self, admin: dict, submission_id: str) -> dict:
         self._check_id(submission_id)
         return self._request(admin, "POST", f"/api/internal/admin/submissions/{submission_id}/approve")

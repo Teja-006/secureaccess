@@ -61,6 +61,15 @@ def _summary(result: dict) -> dict:
     }
 
 
+@router.get("/stats")
+def stats(user=Depends(reviewer), fa: FoodAtlasClient = Depends(get_client)):
+    """Fetch aggregate Food Atlas counts without copying restaurant data into SecureAccess."""
+    try:
+        return fa.get_stats(user)
+    except FoodAtlasError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail)
+
+
 @router.get("/submissions")
 def list_submissions(
     status: str = Query("pending", pattern="^(pending|approved|rejected|withdrawn|all)$"),

@@ -20,6 +20,10 @@ import {
   Activity,
   RefreshCw,
   Store,
+  Utensils,
+  Clock3,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 
 import {
@@ -43,10 +47,10 @@ const nav = [
   ['/users', 'Users', Users],
   ['/vault', 'Secret vault', KeyRound],
   ['/restaurant-review', 'Restaurant review', Store],
-  ['/events', 'Audit events', ScrollText],
+  ['/logs', 'Logs', ScrollText],
 ];
 
-const AUDIT_ROLES = ['Administrator', 'Security Analyst'];
+const LOG_ROLES = ['Administrator', 'Security Analyst'];
 
 const USER_MANAGEMENT_ROLES = [
   'Administrator',
@@ -55,8 +59,8 @@ const USER_MANAGEMENT_ROLES = [
 
 // Least-privilege navigation. Viewer is restricted to the dashboard only.
 const ROLE_NAVIGATION = {
-  Administrator: ['/', '/users', '/vault', '/restaurant-review', '/events'],
-  'Security Analyst': ['/', '/users', '/events'],
+  Administrator: ['/', '/users', '/vault', '/restaurant-review', '/logs'],
+  'Security Analyst': ['/', '/users', '/logs'],
   Developer: ['/', '/vault'],
   Viewer: ['/'],
 };
@@ -262,11 +266,12 @@ function App() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [authChecked, setAuthChecked] = useState(false);
+  const [dashboardRefreshVersion, setDashboardRefreshVersion] = useState(0);
 
   const navigate = useNavigate();
   const location = useLocation();
 
-  const isAuditAuthorized = AUDIT_ROLES.includes(user?.role);
+  const isAuditAuthorized = LOG_ROLES.includes(user?.role);
 
   const isUserManagementAuthorized =
     USER_MANAGEMENT_ROLES.includes(user?.role);
@@ -316,17 +321,21 @@ function App() {
 
     const path = location.pathname;
 
+    if (path === '/') {
+      setDashboardRefreshVersion((version) => version + 1);
+    }
+
     /*
       Protect restricted pages in the frontend.
       Backend authorization must still enforce permissions.
     */
 
     if (
-      path === '/events' &&
-      !AUDIT_ROLES.includes(user.role)
+      path === '/logs' &&
+      !LOG_ROLES.includes(user.role)
     ) {
       setPageData(null);
-      setError('You do not have permission to view audit events.');
+      setError('You do not have permission to view security logs.');
       navigate('/', { replace: true });
       return;
     }
@@ -353,7 +362,7 @@ function App() {
       '/': '/api/dashboard/stats',
       '/users': '/api/users',
       '/vault': '/api/vault',
-      '/events': '/api/security-events',
+      '/logs': '/api/security-events',
     };
 
     const endpoint = endpoints[path];
@@ -464,7 +473,7 @@ function App() {
     '/users': 'User management',
     '/vault': 'Secret vault',
     '/restaurant-review': 'Restaurant review',
-    '/events': 'Security events',
+    '/logs': 'Security Logs',
   };
 
   const title =
@@ -539,7 +548,7 @@ function App() {
             }
           >
             <Icon size={19} />
-            <span>{label === 'Restaurant review' ? 'Review' : label === 'Secret vault' ? 'Vault' : label === 'Audit events' ? 'Events' : label}</span>
+            <span>{label === 'Restaurant review' ? 'Review' : label === 'Secret vault' ? 'Vault' : label === 'Logs' ? 'Logs' : label}</span>
           </NavLink>
         ))}
       </nav>
@@ -611,6 +620,7 @@ function App() {
                 <Dashboard
                   data={pageData}
                   user={user}
+                  refreshVersion={dashboardRefreshVersion}
                 />
               }
             />
@@ -659,12 +669,17 @@ function App() {
 
 
             <Route
-              path="/events"
+              path="/logs"
               element={
                 isAuditAuthorized
-                  ? <EventsPage data={pageData} />
+                  ? <LogsPage data={pageData} />
                   : <Navigate to="/" replace />
               }
+            />
+
+            <Route
+              path="/events"
+              element={<Navigate to="/logs" replace />}
             />
 
 
@@ -692,182 +707,160 @@ function App() {
    DASHBOARD
 ========================================================= */
 
-function Dashboard({ data, user }) {
-  const canViewAudit = AUDIT_ROLES.includes(user?.role);
+function Dashboard({ data, user, refreshVersion }) {
+  const [foodAtlasStats, setFoodAtlasStats] = useState(null);
+  const [foodAtlasStatsError, setFoodAtlasStatsError] = useState('');
+  const [foodAtlasStatsLoading, setFoodAtlasStatsLoading] = useState(false);
+  const isAdministrator = user?.role === 'Administrator';
+
+  useEffect(() => {
+    let active = true;
+
+    if (!isAdministrator) {
+      setFoodAtlasStats(null);
+      setFoodAtlasStatsError('');
+      setFoodAtlasStatsLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    async function loadFoodAtlasStats() {
+      setFoodAtlasStatsLoading(true);
+      setFoodAtlasStatsError('');
+
+      try {
+        const response = await api.get('/api/restaurant-review/stats');
+        if (active) setFoodAtlasStats(response.data);
+      } catch (err) {
+        if (active) {
+          setFoodAtlasStats(null);
+          setFoodAtlasStatsError(
+            getErrorMessage(err, 'Food Atlas metrics are currently unavailable.')
+          );
+        }
+      } finally {
+        if (active) setFoodAtlasStatsLoading(false);
+      }
+    }
+
+    loadFoodAtlasStats();
+    return () => { active = false; };
+  }, [isAdministrator, refreshVersion]);
 
   if (!data) {
-    return (
-      <div className="panel">
-        Loading dashboard data...
-      </div>
-    );
+    return <div className="panel">Loading dashboard data...</div>;
   }
 
-  const cards = [
-    [
-      'Total users',
-      data.users_total,
-      'Registered identities',
-    ],
-    [
-      'Active accounts',
-      data.users_active,
-      'Enabled accounts',
-    ],
-    [
-      'Failed logins',
-      data.failed_logins,
-      'Authentication failures',
-    ],
-    [
-      'Access denied',
-      data.access_denied,
-      'Denied security events',
-    ],
+  const securityCards = [
+    ['Total users', data.users_total, 'Registered identities', Activity],
+    ['Active accounts', data.users_active, 'Enabled accounts', Activity],
+    ['Failed logins', data.failed_logins, 'Authentication failures', Activity],
+    ['Access denied', data.access_denied, 'Denied security events', Activity],
   ];
+
+  const foodAtlasCards = [
+    ['Total restaurants', foodAtlasStats?.total_restaurants, 'Published restaurants', Utensils],
+    ['Pending requests', foodAtlasStats?.pending_requests, 'Awaiting review', Clock3],
+    ['Accepted requests', foodAtlasStats?.accepted_requests, 'Approved submissions', CheckCircle2],
+    ['Denied requests', foodAtlasStats?.denied_requests, 'Rejected submissions', XCircle],
+  ];
+
+  function renderCards(cards, group) {
+    return cards.map(([label, value, sub, Icon]) => (
+      <div className="stat-card" key={label} data-metric-group={group}>
+        <div className="stat-top">
+          <span>{label}</span>
+          <Icon size={17} />
+        </div>
+        <strong>
+          {group === 'food-atlas' && !isAdministrator
+            ? '—'
+            : group === 'food-atlas' && foodAtlasStatsLoading
+              ? '…'
+              : value ?? (group === 'food-atlas' ? '—' : 0)}
+        </strong>
+        <small>
+          {group === 'food-atlas' && !isAdministrator
+            ? 'Administrator access required'
+            : group === 'food-atlas' && foodAtlasStatsLoading
+              ? 'Fetching Food Atlas data'
+              : group === 'food-atlas' && foodAtlasStatsError
+                ? 'Temporarily unavailable'
+                : sub}
+        </small>
+      </div>
+    ));
+  }
 
   return (
     <>
-
       <div className="stats-grid">
-
-        {cards.map(([label, value, sub]) => (
-          <div className="stat-card" key={label}>
-
-            <div className="stat-top">
-              <span>{label}</span>
-              <Activity size={17} />
-            </div>
-
-            <strong>{value ?? 0}</strong>
-
-            <small>{sub}</small>
-
-          </div>
-        ))}
-
+        {renderCards(securityCards, 'security')}
       </div>
 
+      <div className="stats-grid food-atlas-stats-grid">
+        {renderCards(foodAtlasCards, 'food-atlas')}
+      </div>
+
+      {foodAtlasStatsError && isAdministrator && (
+        <div className="error food-atlas-stats-error" role="status">
+          Food Atlas metrics could not be loaded: {foodAtlasStatsError}
+        </div>
+      )}
 
       <div className="two-col">
-
         <section className="panel">
-
           <div className="panel-head">
             <div>
               <h2>Authentication activity</h2>
               <p>Recorded login outcomes</p>
             </div>
-
             <Activity />
           </div>
-
           <div className="chart">
-
             <ResponsiveContainer width="100%" height="100%">
-
               <BarChart
                 data={[
-                  {
-                    name: 'Successful',
-                    count: data.successful_logins || 0,
-                  },
-                  {
-                    name: 'Failed',
-                    count: data.failed_logins || 0,
-                  },
+                  { name: 'Successful', count: data.successful_logins || 0 },
+                  { name: 'Failed', count: data.failed_logins || 0 },
                 ]}
               >
-
-                <XAxis
-                  dataKey="name"
-                  stroke="#8792a5"
-                />
-
+                <XAxis dataKey="name" stroke="#8792a5" />
                 <YAxis stroke="#8792a5" />
-
-                <Tooltip
-                  contentStyle={{
-                    background: '#151a24',
-                    border: '1px solid #2b3444',
-                  }}
-                />
-
-                <Bar
-                  dataKey="count"
-                  fill="#5b8cff"
-                  radius={[5, 5, 0, 0]}
-                />
-
+                <Tooltip contentStyle={{ background: '#151a24', border: '1px solid #2b3444' }} />
+                <Bar dataKey="count" fill="#5b8cff" radius={[5, 5, 0, 0]} />
               </BarChart>
-
             </ResponsiveContainer>
-
           </div>
-
         </section>
 
-
         <section className="panel">
-
           <div className="panel-head">
             <div>
               <h2>System posture</h2>
               <p>Current database totals</p>
             </div>
-
             <LockKeyhole />
           </div>
-
           <div className="posture-row">
             <span>Disabled accounts</span>
             <b>{data.users_disabled ?? 0}</b>
           </div>
-
           <div className="posture-row">
             <span>Encrypted vault entries</span>
             <b>{data.vault_entries ?? 0}</b>
           </div>
-
           <div className="safe-badge">
             <ShieldCheck size={17} />
             Backend-enforced access controls
           </div>
-
         </section>
-
       </div>
-
-
-      {/* Audit data is displayed only to authorized roles. */}
-
-      {canViewAudit && (
-        <section className="panel">
-
-          <div className="panel-head">
-            <div>
-              <h2>Recent security events</h2>
-              <p>Latest recorded activity</p>
-            </div>
-
-            <ScrollText />
-          </div>
-
-          <EventsTable
-            items={data.recent_events || []}
-          />
-
-        </section>
-      )}
-
     </>
   );
 }
 
-
-/* =========================================================
-   USER MANAGEMENT
-========================================================= */
 
 function UsersPage({ data, user, refresh }) {
   const isAdmin = user.role === 'Administrator';
@@ -1367,19 +1360,19 @@ function VaultPage({ data, user, refresh }) {
 
 
 /* =========================================================
-   AUDIT EVENTS PAGE
+   SECURITY LOGS PAGE
 ========================================================= */
 
-function EventsPage({ data }) {
+function LogsPage({ data }) {
   return (
     <section className="panel">
 
       <div className="panel-head">
         <div>
-          <h2>Audit trail</h2>
+          <h2>Security log</h2>
 
           <p>
-            Read-only security events, newest first.
+            Read-only security logs, newest first.
           </p>
         </div>
 
@@ -1387,7 +1380,7 @@ function EventsPage({ data }) {
       </div>
 
 
-      <EventsTable
+      <LogsTable
         items={data?.items || []}
       />
 
@@ -1397,10 +1390,10 @@ function EventsPage({ data }) {
 
 
 /* =========================================================
-   AUDIT EVENTS TABLE
+   SECURITY LOGS TABLE
 ========================================================= */
 
-function EventsTable({ items }) {
+function LogsTable({ items }) {
   const events = Array.isArray(items) ? items : [];
 
   function resultClass(result) {

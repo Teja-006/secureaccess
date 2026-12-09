@@ -106,3 +106,22 @@ def test_unconfigured_client_fails_clearly():
     with pytest.raises(FoodAtlasError) as e:
         FoodAtlasClient("", sign, 5).list_submissions(ADMIN)
     assert e.value.status_code == 503
+
+
+
+def test_get_stats_uses_private_admin_endpoint(monkeypatch):
+    expected = {
+        "total_restaurants": 125,
+        "pending_requests": 7,
+        "accepted_requests": 40,
+        "denied_requests": 3,
+    }
+    client, calls = make_client(
+        monkeypatch,
+        lambda *a: httpx.Response(200, json=expected),
+    )
+    assert client.get_stats(ADMIN) == expected
+    method, url, kwargs = calls[0]
+    assert method == "GET"
+    assert url == "https://fa.example.com/api/internal/admin/submissions/stats"
+    assert kwargs["headers"]["Authorization"].startswith("Bearer ")

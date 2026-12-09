@@ -50,31 +50,6 @@ def stats(
         "result": "DENIED"
     })
 
-    recent = []
-
-    # Only retrieve detailed audit events for authorized roles.
-    if user.get("role") in [
-        "Administrator",
-        "Security Analyst"
-    ]:
-        for event in (
-            db.audit_events
-            .find()
-            .sort("created_at", -1)
-            .limit(8)
-        ):
-            recent.append({
-                "id": str(event["_id"]),
-                "event_type": event.get("event_type"),
-                "action": event.get("action"),
-                "result": event.get("result"),
-                "resource": event.get("resource"),
-                "created_at": (
-                    event.get("created_at").isoformat()
-                    if event.get("created_at")
-                    else None
-                )
-            })
 
     return {
         "users_total": total,
@@ -83,8 +58,7 @@ def stats(
         "successful_logins": success,
         "failed_logins": failed,
         "access_denied": denied,
-        "vault_entries": db.vault_entries.count_documents({}),
-        "recent_events": recent
+        "vault_entries": db.vault_entries.count_documents({})
     }
 
 
@@ -108,13 +82,13 @@ def roles(
             "Administrator": [
                 "manage users and roles",
                 "create/reveal/delete secrets",
-                "view audit logs and analytics"
+                "view security logs and analytics"
             ],
 
             "Security Analyst": [
                 "view users",
                 "view security analytics",
-                "view audit events"
+                "view security logs"
             ],
 
             "Developer": [
