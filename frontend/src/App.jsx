@@ -507,7 +507,6 @@ function App() {
 
           <div>
             <b>SecureAccess</b>
-            <small>SECURITY CONSOLE</small>
           </div>
 
         </div>
@@ -918,9 +917,9 @@ function UsersPage({ data, user, refresh }) {
           <tbody>
             {(Array.isArray(data) ? data : []).map((item) => (
               <tr key={item.id}>
-                <td>{item.username}</td>
-                <td>{item.email}</td>
-                <td>
+                <td data-label="Username">{item.username}</td>
+                <td data-label="Email">{item.email}</td>
+                <td data-label="Role">
                   {isAdmin ? (
                     <select
                       aria-label={`Role for ${item.username}`}
@@ -940,15 +939,15 @@ function UsersPage({ data, user, refresh }) {
                     <span className="pill">{item.role}</span>
                   )}
                 </td>
-                <td>
+                <td data-label="Status">
                   <span className={item.status === 'Active' ? 'success-text' : 'danger-text'}>
                     {item.status}
                   </span>
                 </td>
-                <td>{item.mfa_enabled ? 'Enabled' : 'Disabled'}</td>
+                <td data-label="MFA">{item.mfa_enabled ? 'Enabled' : 'Disabled'}</td>
                 {isAdmin && (
-                  <td>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+                  <td data-label="Administrator controls">
+                    <div className="user-admin-controls" style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
                       <button
                         className="secondary"
                         disabled={busyUserId === item.id}
