@@ -321,10 +321,6 @@ function App() {
 
     const path = location.pathname;
 
-    if (path === '/') {
-      setDashboardRefreshVersion((version) => version + 1);
-    }
-
     /*
       Protect restricted pages in the frontend.
       Backend authorization must still enforce permissions.
@@ -398,6 +394,16 @@ function App() {
       load();
     }
   }, [user, location.pathname, load]);
+
+
+  // Refresh both the security metrics and Food Atlas aggregates only
+  // when the user explicitly presses Refresh on the Overview page.
+  const handleRefresh = useCallback(() => {
+    if (location.pathname === '/') {
+      setDashboardRefreshVersion((version) => version + 1);
+    }
+    load();
+  }, [location.pathname, load]);
 
 
   /* -------------------------------------------------------
@@ -601,7 +607,7 @@ function App() {
 
             <button
               className="secondary"
-              onClick={load}
+              onClick={handleRefresh}
               disabled={busy}
             >
               <RefreshCw size={15} />
@@ -729,7 +735,9 @@ function Dashboard({ data, user, refreshVersion }) {
       setFoodAtlasStatsError('');
 
       try {
-        const response = await api.get('/api/restaurant-review/stats');
+        const response = await api.get('/api/restaurant-review/stats', {
+          params: refreshVersion > 0 ? { force_refresh: true } : undefined,
+        });
         if (active) setFoodAtlasStats(response.data);
       } catch (err) {
         if (active) {
