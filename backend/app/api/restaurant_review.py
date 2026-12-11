@@ -7,6 +7,8 @@ Flow for every action:
   4. SecureAccess writes an audit event (who, what, when, result).
 No restaurant data is stored in SecureAccess."""
 from typing import Annotated
+from threading import Lock
+from time import monotonic
 
 from fastapi import APIRouter, Depends, HTTPException, Path, Query
 from pydantic import BaseModel, Field
@@ -20,6 +22,14 @@ router = APIRouter(prefix="/api/restaurant-review", tags=["restaurant review"])
 
 SubmissionId = Annotated[str, Path(pattern=r"^[0-9a-f]{24}$")]
 _client: FoodAtlasClient | None = None
+
+# Food Atlas aggregates change only when submissions/restaurants change.
+# Cache briefly to avoid making repeated server-to-server calls on dashboard
+# mounts and concurrent requests. Manual Overview refresh bypasses this cache.
+_STATS_CACHE_TTL_SECONDS = 20
+_stats_cache_lock = Lock()
+_stats_cache_value: dict | None = None
+_stats_cache_at = 0.0
 
 
 def get_client() -> FoodAtlasClient:
@@ -62,12 +72,31 @@ def _summary(result: dict) -> dict:
 
 
 @router.get("/stats")
-def stats(user=Depends(reviewer), fa: FoodAtlasClient = Depends(get_client)):
-    """Fetch aggregate Food Atlas counts without copying restaurant data into SecureAccess."""
-    try:
-        return fa.get_stats(user)
-    except FoodAtlasError as exc:
-        raise HTTPException(status_code=exc.status_code, detail=exc.detail)
+def stats(
+    force_refresh: bool = Query(False),
+    user=Depends(reviewer),
+    fa: FoodAtlasClient = Depends(get_client),
+):
+    """Return short-lived cached aggregates; manual refresh can bypass the cache."""
+    global _stats_cache_value, _stats_cache_at
+
+    with _stats_cache_lock:
+        now = monotonic()
+        if (
+            not force_refresh
+            and _stats_cache_value is not None
+            and now - _stats_cache_at < _STATS_CACHE_TTL_SECONDS
+        ):
+            return dict(_stats_cache_value)
+
+        try:
+            result = fa.get_stats(user)
+        except FoodAtlasError as exc:
+            raise HTTPException(status_code=exc.status_code, detail=exc.detail)
+
+        _stats_cache_value = dict(result)
+        _stats_cache_at = monotonic()
+        return dict(_stats_cache_value)
 
 
 @router.get("/submissions")
